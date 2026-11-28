@@ -8,6 +8,13 @@ import json
 
 from nvchecker.api import session, HTTPError
 
+ARCHITECTURE_ALIASES = {
+  'x86_64': 'amd64',
+  'x86-64': 'amd64',
+  'aarch64': 'arm64',
+  'i386': '386',
+}
+
 class AuthInfo(NamedTuple):
   service: Optional[str]
   realm: str
@@ -96,13 +103,19 @@ def parse_next_link(value: str) -> str:
     raise ValueError(value)
 
 
-async def get_container_tag_update_time(info: Tuple[str, str, str, AuthInfo]):
+async def get_container_tag_update_time(info: Tuple[str, str, str, AuthInfo, Optional[str]]):
   '''
   Find the update time of a container tag.
 
   In fact, it's the creation time of the image ID referred by the tag. Tag itself does not have any update time.
   '''
-  image_path, image_tag, registry_host, auth_info = info
+  image_path, image_tag, registry_host, auth_info, platform = info
+  wanted = None
+  if platform is not None:
+    if not isinstance(platform, str) or len(platform.split('/')) not in (2, 3) or not all(platform.split('/')):
+      raise ValueError('platform must be os/architecture or os/architecture/variant, e.g. linux/amd64 or linux/arm/v7')
+    wanted = platform.split('/')
+    wanted[1] = ARCHITECTURE_ALIASES.get(wanted[1], wanted[1])
   token = await get_auth_token(auth_info, image_path)
 
   # HTTP headers
@@ -124,15 +137,28 @@ async def get_container_tag_update_time(info: Tuple[str, str, str, AuthInfo]):
   data = res.json()
   # Schema 1 returns the creation time in the response
   if data['schemaVersion'] == 1:
+    if wanted is not None:
+      raise ValueError('cannot verify platform for schema 1 manifest')
     return json.loads(data['history'][0]['v1Compatibility'])['created']
 
   # For schema 2, we have to fetch the config's blob
   # For multi-arch images, multiple manifests are bounded with the same tag. We should choose one and then request
   # the manifest's detail
   if data.get('manifests'):
-    # It's quite hard to find the manifest matching with current CPU architecture and system.
-    # For now we just choose the first and it should probably work for most cases
-    image_digest = data['manifests'][0]['digest']
+    if wanted is None:
+      # Preserve existing behavior when the user does not select a platform.
+      selected = data['manifests'][0]
+    else:
+      def matches(manifest):
+        p = manifest.get('platform') or {}
+        architecture = p.get('architecture')
+        return (p.get('os') == wanted[0] and ARCHITECTURE_ALIASES.get(architecture, architecture) == wanted[1]
+                and (len(wanted) == 2 or p.get('variant') == wanted[2]))
+      matches_found = [m for m in data['manifests'] if matches(m)]
+      if len(matches_found) != 1:
+        raise ValueError('platform %s matched %d manifests' % (platform, len(matches_found)))
+      selected = matches_found[0]
+    image_digest = selected['digest']
     url = f'https://{registry_host}/v2/{image_path}/manifests/{image_digest}'
     res = await session.get(url, headers=headers)
     data = res.json()
@@ -141,6 +167,10 @@ async def get_container_tag_update_time(info: Tuple[str, str, str, AuthInfo]):
   url = f'https://{registry_host}/v2/{image_path}/blobs/{digest}'
   res = await session.get(url, headers=headers)
   data = res.json()
+  if wanted is not None:
+    architecture = data.get('architecture')
+    if data.get('os') != wanted[0] or ARCHITECTURE_ALIASES.get(architecture, architecture) != wanted[1] or (len(wanted) == 3 and data.get('variant') != wanted[2]):
+      raise ValueError('image config does not match platform %s' % platform)
   return data['created']
 
 
@@ -158,7 +188,7 @@ async def get_version(name, conf, *, cache, **kwargs):
 
   # if a tag is given, return the tag's update time, otherwise return the image's tag list
   if image_tag:
-    key = image_path, image_tag, registry_host, auth_info
+    key = image_path, image_tag, registry_host, auth_info, conf.get('platform')
     return await cache.get(key, get_container_tag_update_time)
   key = image_path, registry_host, auth_info
   return await cache.get(key, get_container_tags)
