@@ -8,10 +8,12 @@ import tempfile
 
 import pytest
 
+from nvchecker.sortversion import vercmp_available
 pytestmark = [
   pytest.mark.asyncio,
   pytest.mark.skipif(shutil.which('makepkg') is None, reason='requires makepkg command'),
-  pytest.mark.skipif(shutil.which('repo-add') is None, reason='requires repo-add command')
+  pytest.mark.skipif(shutil.which('repo-add') is None, reason='requires repo-add command'),
+  pytest.mark.skipif(not vercmp_available, reason="needs pyalpm"),
 ]
 
 global temp_dir, db_path
