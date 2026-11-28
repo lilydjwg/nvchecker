@@ -99,11 +99,6 @@ jobs:
       run: |
         sudo apt install -y libcurl4-openssl-dev
 
-    - name: Install lxml deps
-      if: ${{ contains(matrix.python-version, '3.15') }}
-      run: |
-        sudo apt install -y libxml2-dev libxslt1-dev cython3
-
     - name: Install Python deps
       env:
         # use env to avoid `>` being redirection
@@ -236,6 +231,7 @@ jobs:
         EOF
         sudo pacman -Sy
     - name: Install pyalpm
+      if: ${{ matrix.python-version != '3.15t' }}
       run: |
         pip install -U pyalpm
 
@@ -243,19 +239,18 @@ jobs:
       if: ${{ contains(matrix.deps, 'pycurl') }}
       run: |
         sudo apt install -y libcurl4-openssl-dev
-    - name: Install lxml deps
-      if: ${{ contains(matrix.python-version, '3.15') }}
-      run: |
-        sudo apt install -y libxml2-dev libxslt1-dev cython3
 
     - name: Install Python deps
       env:
         # use env to avoid `>` being redirection
         deps: ${{ matrix.deps }}
-      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs lxml jq werkzeug awesomeversion dulwich
+      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs werkzeug awesomeversion dulwich
     # don't use binary distribution because:
     #   hardcoded cacert path doesn't work on Ubuntu (should have been resolved?)
     #   limited compression support (only deflate & gzip)
+    - name: Install Python GIL version deps
+      if: ${{ matrix.python-version != '3.15t' }}
+      run: pip install -U jq lxml
     - name: Install pycurl
       if: ${{ contains(matrix.deps, 'pycurl') }}
       run: |
