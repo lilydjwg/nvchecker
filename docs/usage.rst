@@ -60,6 +60,23 @@ A simple config file may look like:
 
 You normally will like to specify some "version record files"; see below.
 
+With ``--keep-failed``, a full run retains a failed entry's previous value in
+``newver``, if one exists. Entries removed from the configuration are still
+removed. The default behaviour is unchanged, and ``--failures`` still exits
+with status 3 after a failed check.
+
+This option records successful checks in a separate file named by appending
+``.freshness.json`` to the configured ``newver`` path. The version-record
+format is unchanged. When a result is retained, a warning includes the last
+*recorded* successful check time (UTC ``checked_at``) and ``age_seconds``.
+Both are null if no trustworthy timestamp exists, including results from before
+the option was enabled, modified results, changed entry/source configuration,
+or a timestamp in the future. Repeated failures do not reset the timestamp.
+Successful checks run without this option are not recorded, so the recorded
+time can be older than the actual last successful check. Keep the sidecar with
+``newver`` and avoid concurrent runs writing the same files. The two files
+are written separately; mismatched metadata is treated as unknown.
+
 JSON logging
 ~~~~~~~~~~~~
 With ``--logger=json`` or ``--logger=both``, you can get a structured logging
@@ -79,6 +96,11 @@ event=up-to-date
 
 event=no-result
   No version is detected. There may be an error. Fields ``name`` is available.
+
+event=retained previous result after failure; it may be stale
+  With ``--keep-failed``, a prior value was retained. Fields ``name``,
+  ``checked_at`` and ``age_seconds`` are available; the latter two are null
+  when the last recorded successful check cannot be trusted.
 
 level=error
   There is an error. Fields ``name`` and ``exc_info`` may be available to give
