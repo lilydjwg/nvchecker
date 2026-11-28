@@ -1112,6 +1112,27 @@ container
 registry
   The container registry host. Default: ``docker.io``
 
+platform
+  Optional platform for a tagged image, e.g. ``linux/amd64`` or
+  ``linux/arm/v7``. Multi-platform indexes must have exactly one matching
+  manifest; a missing or ambiguous match is an error. The image config is
+  checked against the selected platform. Without this option the first
+  manifest is used, as before. This option does not filter tag lists.
+
+  OCI image indexes and configurations use OS and architecture names as
+  described in the `OCI image specification <https://github.com/opencontainers/image-spec/blob/main/image-index.md#properties>`_.
+  As a convenience, architecture aliases ``x86_64`` and ``x86-64`` are
+  matched as ``amd64``, ``aarch64`` as ``arm64``, and ``i386`` as ``386``,
+  following the naming conventions used by `containerd <https://github.com/containerd/platforms>`_.
+  Variants are matched exactly when specified; no other names are normalized.
+
+  For example::
+
+    [nginx-amd64]
+    source = "container"
+    container = "library/nginx:stable"
+    platform = "linux/amd64"
+
 ``registry`` and ``container`` are the host and the path used in the pull
 command. Note that the ``docker`` command allows omitting some parts of the
 container name while this plugin requires the full name. If the host part is
