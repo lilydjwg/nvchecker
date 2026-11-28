@@ -71,11 +71,6 @@ jobs:
           ${{ runner.os }}-${{ env.cache-name }}-${{ steps.deps-key.outputs.value }}-
           ${{ runner.os }}-${{ env.cache-name }}-
 
-    - name: Install pygit2 deps
-      run: |
-        sudo apt update
-        sudo apt install -y libgit2-dev
-
     - name: Install pacman/libalpm deps
       run: |
         sudo apt install -y pacman-package-manager libarchive-tools libalpm-dev libssl-dev libarchive-dev libcurl4-openssl-dev libseccomp-dev libgpgme-dev
@@ -103,7 +98,7 @@ jobs:
       env:
         # use env to avoid `>` being redirection
         deps: ${{ matrix.deps }}
-      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs lxml jq werkzeug awesomeversion dulwich
+      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs lxml jq werkzeug awesomeversion dulwich pygit2
     # don't use binary distribution because:
     #   hardcoded cacert path doesn't work on Ubuntu (should have been resolved?)
     #   limited compression support (only deflate & gzip)
@@ -116,10 +111,6 @@ jobs:
       if: ${{ !contains(matrix.python-version, '3.14') && !contains(matrix.python-version, '3.15') }}
       run: |
         pip install -U zstandard
-    - name: Install pygit2
-      if: ${{ !contains(matrix.python-version, '3.15') }}
-      run: |
-        pip install -U pygit2
 
     - name: Decrypt keys
       env:
@@ -211,11 +202,6 @@ jobs:
           ${{ runner.os }}-${{ env.cache-name }}-${{ steps.deps-key.outputs.value }}-
           ${{ runner.os }}-${{ env.cache-name }}-
 
-    - name: Install pygit2 deps
-      run: |
-        sudo apt update
-        sudo apt install -y libgit2-dev
-
     - name: Install pacman/libalpm deps
       run: |
         sudo apt install -y pacman-package-manager libarchive-tools libalpm-dev libssl-dev libarchive-dev libcurl4-openssl-dev libseccomp-dev libgpgme-dev
@@ -244,7 +230,7 @@ jobs:
       env:
         # use env to avoid `>` being redirection
         deps: ${{ matrix.deps }}
-      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs werkzeug awesomeversion dulwich
+      run: pip install -U $deps pytest 'pytest-asyncio>=0.24' pytest-httpbin pytest-rerunfailures structlog tomli platformdirs werkzeug awesomeversion dulwich pygit2
     # don't use binary distribution because:
     #   hardcoded cacert path doesn't work on Ubuntu (should have been resolved?)
     #   limited compression support (only deflate & gzip)
@@ -260,10 +246,6 @@ jobs:
       if: ${{ !contains(matrix.python-version, '3.14') && !contains(matrix.python-version, '3.15') }}
       run: |
         pip install -U zstandard
-    - name: Install pygit2
-      if: ${{ !contains(matrix.python-version, '3.15') }}
-      run: |
-        pip install -U pygit2
 
     - name: Decrypt keys
       env:
