@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import argparse
 import asyncio
@@ -28,6 +29,7 @@ def main() -> None:
   parser.add_argument('--failures', action='store_true',
                       help='exit with code 3 if failures / errors happen during checking')
   parser.add_argument('--log-failures-prefix', type=str, metavar='PREFIX',
+                      default=os.environ.get('NVCHECKER_LOG_FAILURES_PREFIX'),
                       help='write HTTP response bodies of failed entries to files with this prefix')
   parser.add_argument('-e', '--entry', type=str,
                       help='only execute on specified entry (useful for debugging)')

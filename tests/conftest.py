@@ -36,15 +36,23 @@ async def run_results(
   else:
     keymanager = core.KeyManager(None)
 
+  log_failures_prefix = os.environ.get('NVCHECKER_LOG_FAILURES_PREFIX')
+  entry_responses = {} if log_failures_prefix is not None else None
+
   dispatcher = core.setup_httpclient()
   entry_waiter = core.EntryWaiter()
   futures = dispatcher.dispatch(
     entries, task_sem, result_q,
     keymanager, entry_waiter, 1, {},
+    entry_responses=entry_responses,
   )
 
   oldvers: ResultData = {}
-  result_coro = core.process_result(oldvers, result_q, entry_waiter)
+  result_coro = core.process_result(
+    oldvers, result_q, entry_waiter,
+    log_failures_prefix=log_failures_prefix,
+    entry_responses=entry_responses,
+  )
   runner_coro = core.run_tasks(futures)
 
   results, _has_failures = await main.run(result_coro, runner_coro)

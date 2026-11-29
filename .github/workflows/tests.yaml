@@ -138,7 +138,19 @@ jobs:
     - name: Run pytest
       env:
         mitmdump: /home/runner/.mitmproxy/venv/bin/mitmdump
+        NVCHECKER_LOG_FAILURES_PREFIX: failed-responses/
       run: scripts/run_cached_tests
+
+    - name: show failed responses
+      if: ${{ always() }}
+      run: |
+        if ls failed-responses/* 1> /dev/null 2>&1; then
+          for f in failed-responses/*; do
+            echo "=== $f ==="
+            cat "$f"
+            echo
+          done
+        fi
 
     - name: show mitmproxy log
       if: ${{ always() }}
@@ -278,7 +290,19 @@ jobs:
     - name: Run pytest
       env:
         mitmdump: /home/runner/.mitmproxy/venv/bin/mitmdump
+        NVCHECKER_LOG_FAILURES_PREFIX: failed-responses/
       run: scripts/run_cached_tests
+
+    - name: show failed responses
+      if: ${{ always() }}
+      run: |
+        if ls failed-responses/* 1> /dev/null 2>&1; then
+          for f in failed-responses/*; do
+            echo "=== $f ==="
+            cat "$f"
+            echo
+          done
+        fi
 
     - name: show mitmproxy log
       if: ${{ always() }}

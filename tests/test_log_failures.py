@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import os
 import subprocess
 import sys
 from unittest.mock import patch
@@ -212,3 +213,60 @@ regex = "version ([0-9.]+)"
   fail_file = tmp_path / "logs" / "nvfail-fail-entry.txt"
   assert fail_file.exists()
   assert fail_file.read_bytes() == payload.encode("utf-8")
+
+
+def test_log_failures_env_var_cli(httpbin, tmp_path, monkeypatch):
+  payload = "env var cli failure body"
+  conf = tmp_path / "nvchecker.toml"
+  conf.write_text(
+    f'''\
+[fail-entry]
+source = "regex"
+url = "{httpbin.url}/base64/{base64_encode(payload)}"
+regex = "version ([0-9.]+)"
+''',
+    encoding="utf-8",
+  )
+  prefix = str(tmp_path / "env-logs" / "nvfail-")
+  env = dict(os.environ, NVCHECKER_LOG_FAILURES_PREFIX=prefix)
+
+  proc = subprocess.run(
+    [
+      sys.executable, "-m", "nvchecker",
+      "-c", str(conf),
+      "--failures",
+    ],
+    env=env,
+    capture_output=True,
+    text=True,
+  )
+
+  assert proc.returncode == 3
+  fail_file = tmp_path / "env-logs" / "nvfail-fail-entry.txt"
+  assert fail_file.exists()
+  assert fail_file.read_bytes() == payload.encode("utf-8")
+
+
+@pytest.mark.asyncio
+async def test_log_failures_env_var_run_results(httpbin, tmp_path, monkeypatch):
+  from tests.conftest import run_results
+
+  prefix = str(tmp_path / "conftest-logs" / "nvfail-")
+  monkeypatch.setenv("NVCHECKER_LOG_FAILURES_PREFIX", prefix)
+  payload = "conftest env failure body"
+  entries = {
+    "test-fail": {
+      "source": "regex",
+      "url": f"{httpbin.url}/base64/{base64_encode(payload)}",
+      "regex": "version ([0-9.]+)",
+    },
+  }
+
+  with patch("nvchecker.core.logger.error"):
+    results = await run_results(entries)
+
+  assert "test-fail" not in results
+  fail_file = tmp_path / "conftest-logs" / "nvfail-test-fail.txt"
+  assert fail_file.exists()
+  assert fail_file.read_bytes() == payload.encode("utf-8")
+
