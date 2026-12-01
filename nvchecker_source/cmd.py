@@ -2,6 +2,8 @@
 # Copyright (c) 2013-2020,2025 lilydjwg <lilydjwg@gmail.com>, et al.
 
 import asyncio
+import os
+import signal
 from functools import partial
 from typing import Optional
 
@@ -11,7 +13,7 @@ from nvchecker.api import (
   GetVersionError, Entry, AsyncCache, KeyManager,
 )
 
-async def run_cmd(name: str, cmd: str, timeout: int = 60) -> str:
+async def run_cmd(name: str, cmd: str, timeout: float = 60) -> str:
   logger = structlog.get_logger(
     logger_name = __name__,
     name = name,
@@ -24,23 +26,23 @@ async def run_cmd(name: str, cmd: str, timeout: int = 60) -> str:
     cmd,
     stdout=asyncio.subprocess.PIPE,
     stderr=asyncio.subprocess.PIPE,
+    start_new_session=(os.name == 'posix'),
   )
 
-  if hasattr(asyncio, 'timeout'):
-    # Python 3.11+
+  try:
+    output, error = await asyncio.wait_for(p.communicate(), timeout)
+  except asyncio.TimeoutError:
     try:
-      async with asyncio.timeout(timeout):
-        output, error = await p.communicate()
-        output_s = output.strip().decode('latin1')
-        error_s = error.strip().decode(errors='replace')
-    except TimeoutError:
-      p.terminate()
-      await p.wait()
-      raise GetVersionError('command timed out', cmd=cmd)
-  else:
-    output, error = await p.communicate()
-    output_s = output.strip().decode('latin1')
-    error_s = error.strip().decode(errors='replace')
+      if os.name == 'posix':
+        os.killpg(p.pid, signal.SIGKILL)
+      else:
+        p.kill()
+    except ProcessLookupError:
+      pass
+    await p.wait()
+    raise GetVersionError('command timed out', cmd=cmd)
+  output_s = output.strip().decode('latin1')
+  error_s = error.strip().decode(errors='replace')
 
   if p.returncode != 0:
     raise GetVersionError(
