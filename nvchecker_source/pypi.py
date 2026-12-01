@@ -18,8 +18,9 @@ async def get_version(name, conf, *, cache, **kwargs):
   data = await cache.get_json(url)
 
   for version in data['releases'].keys():
-    # Skip versions that are marked as yanked.
-    if (vers := data['releases'][version]) and vers[0]['yanked']:
+    # A release with files is yanked only if all of its files are yanked.
+    vers = data['releases'][version]
+    if vers and all(release_file['yanked'] for release_file in vers):
       continue
 
     try:
