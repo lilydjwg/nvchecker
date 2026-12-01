@@ -218,3 +218,20 @@ async def test_pypi_creation_time_unavailable(release_files):
     assert results[0].version == "1.0.0"
     assert results[0].creation_time is None
     assert results[0].revision_creation_time is None
+
+
+@pytest.mark.parametrize(('yanked_flags', 'expected_versions'), [
+    pytest.param((True, False), ['1.0.0'], id='yanked-first'),
+    pytest.param((False, True), ['1.0.0'], id='yanked-last'),
+    pytest.param((True, True), [], id='all-yanked'),
+])
+async def test_pypi_yanked_release_files(yanked_flags, expected_versions):
+    cache = AsyncMock()
+    cache.get_json.return_value = {
+        'info': {'project_urls': {}},
+        'releases': {
+            '1.0.0': [{'yanked': yanked} for yanked in yanked_flags],
+        },
+    }
+    results = await pypi.get_version('example', {'source': 'pypi'}, cache=cache)
+    assert [result.version for result in results] == expected_versions
