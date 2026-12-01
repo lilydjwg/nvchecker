@@ -21,6 +21,7 @@ import re
 import contextvars
 import json
 import dataclasses
+from datetime import datetime, timezone
 
 import structlog
 
@@ -436,6 +437,7 @@ async def process_result(
   result_q: Queue[RawResult],
   entry_waiter: EntryWaiter,
   verbose: bool = False,
+  check_times: Optional[Dict[str, datetime]] = None,
 ) -> Tuple[ResultData, bool]:
   ret = {}
   has_failures = False
@@ -455,6 +457,8 @@ async def process_result(
         continue
       check_version_update(oldvers, r.name, r1, verbose)
       entry_waiter.set_result(r.name, r1.version)
+      if check_times is not None:
+        check_times[r.name] = datetime.now(timezone.utc)
       ret[r.name] = r1
   except asyncio.CancelledError:
     return ret, has_failures
