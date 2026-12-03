@@ -88,11 +88,12 @@ def main() -> None:
 
   if options.ver_files is not None:
     newverf = options.ver_files[1]
+    existing = core.read_verfile(newverf)
     if args.entry:
       # don't remove other entries when only one entry is specified on cmdline
-      vers = core.read_verfile(newverf)
+      vers = existing
     else:
-      vers = {}
+      vers = {k: v for k, v in existing.items() if k in entries}
     vers.update(results)
     core.write_verfile(newverf, vers)
 
