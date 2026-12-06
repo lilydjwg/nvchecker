@@ -40,6 +40,14 @@ def test_preserve_failed_entry_in_newver(tmp_path, monkeypatch):
   )
   monkeypatch.setattr(sys, 'argv', ['nvchecker', '-c', str(cfg)])
   nvchecker_main()
+  default_data = json.loads(newver.read_text())['data']
+  assert default_data['ok']['version'] == '2'
+  assert 'bad' not in default_data
+  assert 'removed' not in default_data
+
+  newver.write_text('{"version": 2, "data": {"ok": {"version": "1"}, "bad": {"version": "9"}, "removed": {"version": "3"}}}\n')
+  monkeypatch.setattr(sys, 'argv', ['nvchecker', '-c', str(cfg), '--keep-existing'])
+  nvchecker_main()
   data = json.loads(newver.read_text())['data']
   assert data['ok']['version'] == '2'
   assert data['bad']['version'] == '9'
