@@ -29,6 +29,8 @@ def main() -> None:
                       help='exit with code 3 if failures / errors happen during checking')
   parser.add_argument('-e', '--entry', type=str,
                       help='only execute on specified entry (useful for debugging)')
+  parser.add_argument('--keep-existing', action='store_true',
+                      help='keep existing newver entries when a source fails')
   core.add_common_arguments(parser)
   args = parser.parse_args()
   if core.process_common_arguments(args):
@@ -91,6 +93,9 @@ def main() -> None:
     if args.entry:
       # don't remove other entries when only one entry is specified on cmdline
       vers = core.read_verfile(newverf)
+    elif args.keep_existing:
+      existing = core.read_verfile(newverf)
+      vers = {k: v for k, v in existing.items() if k in entries}
     else:
       vers = {}
     vers.update(results)
