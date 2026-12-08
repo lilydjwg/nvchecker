@@ -23,7 +23,7 @@ async def get_version(name, conf, *, cache, **kwargs):
 
   versions = regex.findall(body)
   if not versions and not conf.get('missing_ok', False):
-    raise GetVersionError('version string not found.')
+    raise GetVersionError('version string not found.', response_body=body)
   return versions
 
 async def get_url(info):

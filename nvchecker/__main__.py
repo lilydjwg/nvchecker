@@ -31,6 +31,9 @@ def main() -> None:
                       help='only execute on specified entry (useful for debugging)')
   parser.add_argument('--keep-existing', action='store_true',
                       help='keep existing newver entries when a source fails')
+  parser.add_argument('--log-failures-prefix', metavar='PREFIX', type=str,
+                      default=None,
+                      help='write HTTP response bodies of failed entries to <PREFIX><name>.txt')
   core.add_common_arguments(parser)
   args = parser.parse_args()
   if core.process_common_arguments(args):
@@ -78,7 +81,11 @@ def main() -> None:
     oldvers = core.read_verfile(options.ver_files[0])
   else:
     oldvers = {}
-  result_coro = core.process_result(oldvers, result_q, entry_waiter, verbose=bool(args.entry))
+  result_coro = core.process_result(
+    oldvers, result_q, entry_waiter,
+    verbose=bool(args.entry),
+    log_failures_prefix=args.log_failures_prefix,
+  )
   runner_coro = core.run_tasks(futures)
 
   if sys.version_info >= (3, 10):
