@@ -47,5 +47,9 @@ fi
 export SSL_CERT_FILE=$HOME/ca.crt
 export GIT_SSL_CAINFO=$SSL_CERT_FILE
 export http_proxy=http://localhost:7890 https_proxy=http://localhost:7890
+export NVCHECKER_LOG_FAILURES_PREFIX=${NVCHECKER_LOG_FAILURES_PREFIX:-failed-responses/}
+if [[ -d "$NVCHECKER_LOG_FAILURES_PREFIX" ]]; then
+  rm -rf "$NVCHECKER_LOG_FAILURES_PREFIX"
+fi
 
 pytest
