@@ -144,24 +144,44 @@ async def get_container_tag_update_time(info: Tuple[str, str, str, AuthInfo, Opt
   # For schema 2, we have to fetch the config's blob
   # For multi-arch images, multiple manifests are bounded with the same tag. We should choose one and then request
   # the manifest's detail
-  if data.get('manifests'):
+  if isinstance(data.get('manifests'), list):
+    def is_attestation(manifest):
+      return (manifest.get('annotations') or {}).get('vnd.docker.reference.type') == 'attestation-manifest'
+
+    async def get_image_manifest(descriptor):
+      url = f'https://{registry_host}/v2/{image_path}/manifests/{descriptor["digest"]}'
+      res = await session.get(url, headers=headers)
+      manifest = res.json()
+      if manifest.get('mediaType') == 'application/vnd.oci.artifact.manifest.v1+json' or manifest.get('artifactType'):
+        return None
+      return manifest
+
     if wanted is None:
-      # Preserve existing behavior when the user does not select a platform.
-      selected = data['manifests'][0]
+      # Preserve index order, but do not mistake an attestation for an image.
+      for selected in data['manifests']:
+        if is_attestation(selected):
+          continue
+        image_manifest = await get_image_manifest(selected)
+        if image_manifest is not None:
+          data = image_manifest
+          break
+      else:
+        raise ValueError('image index contains no image manifests')
     else:
       def matches(manifest):
         p = manifest.get('platform') or {}
         architecture = p.get('architecture')
         return (p.get('os') == wanted[0] and ARCHITECTURE_ALIASES.get(architecture, architecture) == wanted[1]
                 and (len(wanted) == 2 or p.get('variant') == wanted[2]))
-      matches_found = [m for m in data['manifests'] if matches(m)]
+      matches_found = []
+      for descriptor in data['manifests']:
+        if not is_attestation(descriptor) and matches(descriptor):
+          image_manifest = await get_image_manifest(descriptor)
+          if image_manifest is not None:
+            matches_found.append(image_manifest)
       if len(matches_found) != 1:
         raise ValueError('platform %s matched %d manifests' % (platform, len(matches_found)))
-      selected = matches_found[0]
-    image_digest = selected['digest']
-    url = f'https://{registry_host}/v2/{image_path}/manifests/{image_digest}'
-    res = await session.get(url, headers=headers)
-    data = res.json()
+      data = matches_found[0]
 
   digest = data['config']['digest']
   url = f'https://{registry_host}/v2/{image_path}/blobs/{digest}'
