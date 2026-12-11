@@ -364,7 +364,20 @@ def apply_list_options(
 
   return versions[-1]
 
-def _process_result(r: RawResult) -> Union[RichResult, Exception]:
+def _write_failure_body(prefix: str, name: str, body: Any) -> Path:
+  safe_name = name.replace('/', '_').replace('\\', '_')
+  out_path = Path(f'{prefix}{safe_name}.txt')
+  out_path.parent.mkdir(parents=True, exist_ok=True)
+  if isinstance(body, bytes):
+    out_path.write_bytes(body)
+  else:
+    out_path.write_text(str(body), encoding='utf-8')
+  return out_path
+
+def _process_result(
+  r: RawResult,
+  log_failures_prefix: Optional[str] = None,
+) -> Union[RichResult, Exception]:
   version = r.version
   conf = r.conf
   name = r.name
@@ -372,7 +385,11 @@ def _process_result(r: RawResult) -> Union[RichResult, Exception]:
   result = None
 
   if isinstance(version, GetVersionError):
-    kw = version.kwargs
+    kw = dict(version.kwargs)
+    response_body = kw.pop('response_body', None)
+    if response_body is not None and log_failures_prefix:
+      out_path = _write_failure_body(log_failures_prefix, name, response_body)
+      kw['failure_log'] = str(out_path)
     kw['name'] = name
     logger.error(version.msg, **kw)
     return version
@@ -436,6 +453,7 @@ async def process_result(
   result_q: Queue[RawResult],
   entry_waiter: EntryWaiter,
   verbose: bool = False,
+  log_failures_prefix: Optional[str] = None,
 ) -> Tuple[ResultData, bool]:
   ret = {}
   has_failures = False
@@ -443,7 +461,7 @@ async def process_result(
     while True:
       r = await result_q.get()
       try:
-        r1 = _process_result(r)
+        r1 = _process_result(r, log_failures_prefix=log_failures_prefix)
       except Exception as e:
         logger.exception('error processing result', result=r)
         r1 = e
