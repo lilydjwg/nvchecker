@@ -774,6 +774,27 @@ use_pre_release
 
 This source supports :ref:`list options`.
 
+Check LuaRocks
+~~~~~~~~~~~~~~
+
+::
+
+  source = "luarocks"
+
+Check `LuaRocks <https://luarocks.org/>`_ for updates.
+
+luarocks
+  The rock name on LuaRocks, e.g. ``lpeg``. Defaults to the entry name.
+
+lua_version
+  Optional Lua version manifest to query (e.g. ``5.1``, ``5.4`` -> ``manifest-5.4.json``).
+  Defaults to ``manifest.json``.
+
+server
+  Optional LuaRocks manifest server base URL. Defaults to ``https://luarocks.org``.
+
+This source supports :ref:`list options`.
+
 Check Local Pacman Database
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ::
