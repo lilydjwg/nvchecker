@@ -1003,6 +1003,21 @@ This source supports :ref:`list options`.
    than 3.14, ``zstandard`` is required as well.
    You can install them with ``pip install 'nvchecker[rpmrepo]'``.
 
+Check SourceHut Git tags
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+  [gcli]
+  source = "sourcehut"
+  sourcehut = "~herrhotzenplotz/gcli"
+  prefix = "v"
+
+This source reads the public tag RSS feed on ``git.sr.ht`` without running Git or
+requiring credentials. Set ``sourcehut`` to ``~owner/repo``; it defaults to the
+entry name. It supports :ref:`list options`. It only sees tags included in the
+feed and does not support Mercurial repositories.
+
 Check Git repository
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ::
